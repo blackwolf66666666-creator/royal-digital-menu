@@ -81,15 +81,26 @@ async function openAdmin(){
 function closeAdmin(){document.getElementById('admin').style.display='none'}
 function clearForm(){editing=-1;['pname','pprice','pfamily','psingle','ppriceDiscount','pfamilyDiscount','psingleDiscount'].forEach(id=>document.getElementById(id).value='')}
 async function saveProduct(){
- let p={category:pcat.value,name:pname.value.trim()};if(!p.name)return alert('نام محصول را وارد کن');
- [['price','pprice'],['family','pfamily'],['single','psingle'],['priceDiscount','ppriceDiscount'],['familyDiscount','pfamilyDiscount'],['singleDiscount','psingleDiscount']].forEach(([k,id])=>{let v=Number(document.getElementById(id).value);if(v>0)p[k]=v});
- const row=toRow(p,editing<0?data.length:editing);
- let result;
- if(editing<0){result=await sb.from('products').insert(row).select('*').single();}
- else {result=await sb.from('products').update(row).eq('id',data[editing].id).select('*').single();}
- if(result.error){alert('ذخیره انجام نشد: '+result.error.message);return;}
- if(editing<0)data.push(fromRow(result.data));else data[editing]=fromRow(result.data);
- render();clearForm();
+ const saveButton=document.querySelector('.actions button[onclick="saveProduct()"]');
+ if(saveButton){saveButton.disabled=true;saveButton.textContent='در حال ذخیره...';}
+ try{
+  let p={category:pcat.value,name:pname.value.trim()};
+  if(!p.name){alert('نام محصول را وارد کن');return;}
+  [['price','pprice'],['family','pfamily'],['single','psingle'],['priceDiscount','ppriceDiscount'],['familyDiscount','pfamilyDiscount'],['singleDiscount','psingleDiscount']].forEach(([k,id])=>{const raw=document.getElementById(id).value.trim();const v=raw===''?null:Number(raw);if(v!==null&&Number.isFinite(v)&&v>0)p[k]=v;});
+  const currentIndex=editing;
+  const currentId=currentIndex>=0?data[currentIndex]?.id:null;
+  if(currentIndex>=0&&!currentId){alert('شناسه محصول پیدا نشد؛ منو را دوباره بارگذاری کن.');return;}
+  const row=toRow(p,currentIndex<0?data.length:currentIndex);
+  let result;
+  if(currentIndex<0) result=await sb.from('products').insert(row).select('*').single();
+  else result=await sb.from('products').update(row).eq('id',currentId).select('*').maybeSingle();
+  if(result.error){alert('ذخیره انجام نشد: '+result.error.message);return;}
+  if(!result.data){alert('هیچ ردیفی در پایگاه داده تغییر نکرد. لطفاً دوباره وارد مدیریت شو و تلاش کن.');return;}
+  if(currentIndex<0)data.push(fromRow(result.data));else data[currentIndex]=fromRow(result.data);
+  render();clearForm();
+  alert('تغییرات با موفقیت در منوی آنلاین ذخیره شد.');
+ }catch(err){console.error(err);alert('خطا هنگام ذخیره: '+(err?.message||String(err)));}
+ finally{if(saveButton){saveButton.disabled=false;saveButton.textContent='ذخیره محصول';}}
 }
 function editProduct(i){let p=data[i];editing=i;pname.value=p.name;pcat.value=p.category;pprice.value=p.price||'';pfamily.value=p.family||'';psingle.value=p.single||'';ppriceDiscount.value=p.priceDiscount||'';pfamilyDiscount.value=p.familyDiscount||'';psingleDiscount.value=p.singleDiscount||'';document.getElementById('admin').scrollTo(0,0)}
 async function deleteProduct(i){if(confirm('این محصول حذف شود؟')){const {error}=await sb.from('products').delete().eq('id',data[i].id);if(error){alert('حذف انجام نشد: '+error.message);return;}data.splice(i,1);save()}}
