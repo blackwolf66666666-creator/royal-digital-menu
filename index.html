@@ -24,7 +24,7 @@ footer{text-align:center;color:#8f887a;font-size:11px;padding-top:22px;border-to
 <footer>طعمی که لایق شماست</footer>
 <button class="adminBtn" onclick="openAdmin()">ورود به مدیریت منو</button></main>
 <div id="admin"><div class="adminBox"><button class="close" onclick="closeAdmin()">بستن</button><h2>مدیریت منوی رویال</h2>
-<p style="color:#aaa;font-size:12px">این نسخه آزمایشی تغییرات را در همین مرورگر ذخیره می‌کند. برای مدیریت مشترک و انتشار عمومی باید به فضای میزبانی و پایگاه داده متصل شود.</p>
+<p style="color:#aaa;font-size:12px">برای تغییر منو ابتدا با حساب مدیریت وارد شو. تغییرات در پایگاه داده ذخیره و برای همه مشتریان نمایش داده می‌شود.</p>
 <div class="field"><label>نام محصول</label><input id="pname"></div>
 <div class="field"><label>دسته‌بندی</label><select id="pcat"></select></div>
 <div class="field"><label>قیمت عادی (تومان) — برای پیتزاهای سایزبندی‌شده خالی بگذار</label><input id="pprice" type="number"></div>
@@ -35,14 +35,30 @@ footer{text-align:center;color:#8f887a;font-size:11px;padding-top:22px;border-to
 <div class="field"><label>قیمت تخفیفی تک‌نفره (اختیاری)</label><input id="psingleDiscount" type="number"></div>
 <div class="actions"><button onclick="saveProduct()">ذخیره محصول</button><button class="secondary" onclick="clearForm()">محصول جدید</button><button class="secondary" onclick="exportData()">خروجی پشتیبان</button><button class="secondary" onclick="document.getElementById('importFile').click()">بازیابی پشتیبان</button><input id="importFile" type="file" accept="application/json" hidden onchange="importData(event)"></div>
 <h3 style="color:#eab52d;font-size:15px;margin-top:24px">محصولات فعلی</h3><div id="adminList"></div></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const initial=[{"category":"پیتزا ایتالیایی","name":"وردوره","family":650000,"single":null},{"category":"پیتزا ایتالیایی","name":"نیویورکی","family":750000,"single":650000},{"category":"پیتزا ایتالیایی","name":"باربیکیو چیکن","family":750000,"single":650000},{"category":"پیتزا ایتالیایی","name":"کالزونه","family":null,"single":700000},{"category":"پیتزا ایتالیایی","name":"پپرونی","family":750000,"single":650000},{"category":"پیتزا آمریکایی","name":"ویژه رویال","price":950000},{"category":"پیتزا آمریکایی","name":"مخصوص","family":800000,"single":700000},{"category":"پیتزا آمریکایی","name":"مخلوط","family":700000,"single":600000},{"category":"پیتزا ایتالیایی","name":"نان سیر","price":450000},{"category":"برگر","name":"برگر ویژه","price":400000},{"category":"برگر","name":"برگر ساده","price":300000},{"category":"برگر","name":"رویال برگر","price":450000},{"category":"ساندویچ","name":"هات داگ","price":270000},{"category":"ساندویچ","name":"هات داگ ویژه","price":370000},{"category":"ساندویچ","name":"بندری","price":220000},{"category":"ساندویچ","name":"بندری ویژه","price":300000},{"category":"ساندویچ","name":"کوکتل","price":250000},{"category":"ساندویچ","name":"کوکتل ویژه","price":300000},{"category":"ساندویچ","name":"سوسیس آلمانی","price":200000},{"category":"ساندویچ","name":"سوسیس بلغاری","price":250000},{"category":"ساندویچ","name":"ژامبون تنوری","price":400000},{"category":"ساندویچ","name":"ژامبون سرد","price":300000},{"category":"ساندویچ","name":"فلافل ویژه","price":250000},{"category":"ساندویچ","name":"فلافل","price":150000},{"category":"پیش‌غذا","name":"سیب‌زمینی","price":180000},{"category":"پیش‌غذا","name":"سیب‌زمینی ویژه","price":270000},{"category":"پیش‌غذا","name":"اسنک","price":140000},{"category":"پیش‌غذا","name":"فرچیپس","price":120000},{"category":"ساندویچ","name":"فلافل کیلویی","price":600000},{"category":"ساندویچ","name":"فلافل لقمه","price":75000},{"category":"نوشیدنی گرم","name":"اسپرسو","price":120000},{"category":"نوشیدنی گرم","name":"لته","price":200000},{"category":"نوشیدنی گرم","name":"کاپوچینو","price":200000},{"category":"نوشیدنی گرم","name":"لته سیروپ","price":200000},{"category":"نوشیدنی گرم","name":"موکا","price":200000},{"category":"نوشیدنی گرم","name":"کارامل ماکیاتو","price":200000},{"category":"نوشیدنی گرم","name":"چای","price":50000},{"category":"نوشیدنی سرد","name":"نوشابه کوچک","price":70000},{"category":"نوشیدنی سرد","name":"لیموناد","price":70000},{"category":"نوشیدنی سرد","name":"لیموناد شیشه‌ای","price":80000},{"category":"نوشیدنی سرد","name":"نوشابه بزرگ","price":170000},{"category":"نوشیدنی سرد","name":"دوغ بزرگ","price":150000},{"category":"نوشیدنی سرد","name":"دوغ کوچک","price":80000},{"category":"نوشیدنی سرد","name":"آب کوچک","price":25000},{"category":"نوشیدنی سرد","name":"آب بزرگ","price":40000},{"category":"نوشیدنی سرد","name":"دلستر","price":150000}];
 const cats=[...new Set(initial.map(x=>x.category))];
-let data=JSON.parse(localStorage.getItem('royalMenuDataV2')||'null')||initial;
+const SUPABASE_URL='https://dszkauwbiztsqjjwspwf.supabase.co';
+const SUPABASE_KEY='sb_publishable_Y4A9kl3DUte9CSco23DEEA_QNK6Aomg';
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let data=initial.map(x=>({...x}));
 let editing=-1;
+function toRow(p,i){return {name:p.name,category:p.category,price_toman:p.price??null,family_price_toman:p.family??null,single_price_toman:p.single??null,price_discount_toman:p.priceDiscount??null,family_discount_toman:p.familyDiscount??null,single_discount_toman:p.singleDiscount??null,is_available:true,sort_order:i};}
+function fromRow(p){return {id:p.id,name:p.name,category:p.category,price:p.price_toman,family:p.family_price_toman,single:p.single_price_toman,priceDiscount:p.price_discount_toman,familyDiscount:p.family_discount_toman,singleDiscount:p.single_discount_toman};}
+async function loadProducts(seedIfEmpty=false){
+ const {data:rows,error}=await sb.from('products').select('*').order('sort_order',{ascending:true});
+ if(error){console.error(error);alert('دریافت منو از پایگاه داده ناموفق بود: '+error.message);return;}
+ if(rows.length){data=rows.map(fromRow);render();return;}
+ if(seedIfEmpty){
+  const {data:inserted,error:insertError}=await sb.from('products').insert(initial.map(toRow)).select('*');
+  if(insertError){alert('ساخت منوی اولیه ناموفق بود: '+insertError.message);return;}
+  data=inserted.map(fromRow);render();
+ } else { data=initial.map(x=>({...x})); render(); }
+}
 const fmt=n=>Number(n).toLocaleString('fa-IR')+' تومان';
 function priceHtml(x,key,label){if(!x[key])return '';let old=x[key],sale=x[key+'Discount'];return `<span class="price">${label?`<small>${label} </small>`:''}${sale?`<span class="oldprice">${fmt(old)}</span><span class="sale">${fmt(sale)}</span>`:fmt(old)}</span>`}
-function save(){localStorage.setItem('royalMenuDataV2',JSON.stringify(data));render()}
+function save(){render()}
 function render(){
  const active=document.querySelector('.tabs .active')?.dataset.cat;
  document.getElementById('tabs').innerHTML=cats.map(c=>`<button data-cat="${c}" class="${c===active?'active':''}" onclick="showCat('${c}')">${c}</button>`).join('');
@@ -50,12 +66,33 @@ function render(){
  renderAdmin();
 }
 function showCat(c){document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.cat===c));document.getElementById('cat-'+cats.indexOf(c)).scrollIntoView({behavior:'smooth',block:'start'})}
-function openAdmin(){document.getElementById('admin').style.display='block';document.getElementById('pcat').innerHTML=cats.map(c=>`<option>${c}</option>`).join('');renderAdmin()}
+async function openAdmin(){
+ let {data:{session}}=await sb.auth.getSession();
+ if(!session){
+  const email=prompt('ایمیل حساب مدیریت را وارد کن:'); if(!email)return;
+  const password=prompt('رمز عبور حساب مدیریت را وارد کن:'); if(!password)return;
+  const {error}=await sb.auth.signInWithPassword({email,password});
+  if(error){alert('ورود ناموفق بود: '+error.message);return;}
+ }
+ document.getElementById('admin').style.display='block';
+ document.getElementById('pcat').innerHTML=cats.map(c=>`<option>${c}</option>`).join('');
+ await loadProducts(true); renderAdmin();
+}
 function closeAdmin(){document.getElementById('admin').style.display='none'}
 function clearForm(){editing=-1;['pname','pprice','pfamily','psingle','ppriceDiscount','pfamilyDiscount','psingleDiscount'].forEach(id=>document.getElementById(id).value='')}
-function saveProduct(){let p={category:pcat.value,name:pname.value.trim()};if(!p.name)return alert('نام محصول را وارد کن');[['price','pprice'],['family','pfamily'],['single','psingle'],['priceDiscount','ppriceDiscount'],['familyDiscount','pfamilyDiscount'],['singleDiscount','psingleDiscount']].forEach(([k,id])=>{let v=Number(document.getElementById(id).value);if(v>0)p[k]=v});if(editing<0)data.push(p);else data[editing]=p;save();clearForm()}
+async function saveProduct(){
+ let p={category:pcat.value,name:pname.value.trim()};if(!p.name)return alert('نام محصول را وارد کن');
+ [['price','pprice'],['family','pfamily'],['single','psingle'],['priceDiscount','ppriceDiscount'],['familyDiscount','pfamilyDiscount'],['singleDiscount','psingleDiscount']].forEach(([k,id])=>{let v=Number(document.getElementById(id).value);if(v>0)p[k]=v});
+ const row=toRow(p,editing<0?data.length:editing);
+ let result;
+ if(editing<0){result=await sb.from('products').insert(row).select('*').single();}
+ else {result=await sb.from('products').update(row).eq('id',data[editing].id).select('*').single();}
+ if(result.error){alert('ذخیره انجام نشد: '+result.error.message);return;}
+ if(editing<0)data.push(fromRow(result.data));else data[editing]=fromRow(result.data);
+ render();clearForm();
+}
 function editProduct(i){let p=data[i];editing=i;pname.value=p.name;pcat.value=p.category;pprice.value=p.price||'';pfamily.value=p.family||'';psingle.value=p.single||'';ppriceDiscount.value=p.priceDiscount||'';pfamilyDiscount.value=p.familyDiscount||'';psingleDiscount.value=p.singleDiscount||'';document.getElementById('admin').scrollTo(0,0)}
-function deleteProduct(i){if(confirm('این محصول حذف شود؟')){data.splice(i,1);save()}}
+async function deleteProduct(i){if(confirm('این محصول حذف شود؟')){const {error}=await sb.from('products').delete().eq('id',data[i].id);if(error){alert('حذف انجام نشد: '+error.message);return;}data.splice(i,1);save()}}
 function renderAdmin(){let el=document.getElementById('adminList');if(!el)return;el.innerHTML=data.map((p,i)=>`<div class="adminRow"><span>${p.name} <small style="color:#aaa">(${p.category})</small></span><div><button onclick="editProduct(${i})">ویرایش</button><button onclick="deleteProduct(${i})">حذف</button></div></div>`).join('')}
 function exportData(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='royal-menu-backup.json';a.click();URL.revokeObjectURL(a.href)}
 function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{data=JSON.parse(r.result);save()}catch{alert('فایل پشتیبان معتبر نیست')}};r.readAsText(f)}
