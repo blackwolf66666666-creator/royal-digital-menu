@@ -62,7 +62,7 @@ function save(){render()}
 function render(){
  const active=document.querySelector('.tabs .active')?.dataset.cat;
  document.getElementById('tabs').innerHTML=cats.map(c=>`<button data-cat="${c}" class="${c===active?'active':''}" onclick="showCat('${c}')">${c}</button>`).join('');
- document.getElementById('menu').innerHTML=cats.map(c=>`<section class="section" id="cat-${cats.indexOf(c)}"><h2>${c}</h2>${data.filter(x=>x.category===c).map(x=>`<div class="item"><span class="name">${x.name}</span><span class="prices">${priceHtml(x,'price','')}${priceHtml(x,'family','خانواده')}${priceHtml(x,'single','تک‌نفره')}</span></div>`).join('')}</section>`).join('');
+ document.getElementById('menu').innerHTML=cats.map(c=>`<section class="section" id="cat-${cats.indexOf(c)}"><h2>${c}</h2>${data.filter(x=>x.category===c).map(x=>`<div class="item"><span class="name">${x.name}</span><span class="prices">${priceHtml(x,'price','')}${priceHtml(x,'family',x.name==='وردوره'?'':'خانواده')}${priceHtml(x,'single','تک‌نفره')}</span></div>`).join('')}</section>`).join('');
  renderAdmin();
 }
 function showCat(c){document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.cat===c));document.getElementById('cat-'+cats.indexOf(c)).scrollIntoView({behavior:'smooth',block:'start'})}
