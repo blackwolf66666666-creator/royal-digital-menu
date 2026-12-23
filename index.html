@@ -97,4 +97,5 @@ function renderAdmin(){let el=document.getElementById('adminList');if(!el)return
 function exportData(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='royal-menu-backup.json';a.click();URL.revokeObjectURL(a.href)}
 function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{data=JSON.parse(r.result);save()}catch{alert('فایل پشتیبان معتبر نیست')}};r.readAsText(f)}
 render();
+loadProducts();
 </script></body></html>
