@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090909">
+<meta name="robots" content="noindex,nofollow">
+<title>مدیریت منوی رویال</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap');
+:root{--bg:#090909;--panel:#151515;--gold:#eab52d;--gold2:#ffd76a;--white:#f7f4ed;--muted:#aaa49a;--line:#383329}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#30240b 0,#090909 45%);color:var(--white);font-family:Vazirmatn,system-ui,sans-serif}
+.wrap{max-width:760px;margin:auto;padding:24px 15px 70px}.panel{background:#151515;border:1px solid #493a1b;border-radius:18px;padding:18px;margin:14px 0}
+h1,h2{color:var(--gold2)}h1{text-align:center;font-size:23px}.muted{color:var(--muted);font-size:12px;line-height:1.9}
+.field{display:grid;gap:5px;margin:11px 0}.field label{font-size:12px;color:var(--muted)}
+input{width:100%;padding:11px;border-radius:9px;border:1px solid #494235;background:#090909;color:white;font:inherit}
+button{border:0;border-radius:9px;padding:10px 14px;font:inherit;font-size:12px;background:var(--gold);color:#17120a;font-weight:800;cursor:pointer}
+button.secondary{background:#29251d;color:#eee;border:1px solid #51462e}button.danger{background:#4a201b;color:#fff}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #302b22}.row small{display:block;color:var(--muted)}.row-actions{display:flex;gap:6px;flex-shrink:0}
+#app{display:none}.status{font-size:12px;color:var(--gold2);min-height:22px}.hidden{display:none!important}
+a{color:var(--gold2)}
+</style>
+</head>
+<body>
+<main class="wrap">
+<h1>مدیریت منوی رویال</h1>
+<p class="muted" style="text-align:center">این بخش خصوصی است. ورود فقط برای حساب مدیریتی مجاز انجام می‌شود.</p>
+<section id="login" class="panel">
+<h2>ورود مدیر</h2>
+<form id="loginForm">
+<div class="field"><label for="email">ایمیل</label><input id="email" type="email" autocomplete="username" required></div>
+<div class="field"><label for="password">رمز عبور</label><input id="password" type="password" autocomplete="current-password" required></div>
+<div class="actions"><button type="submit">ورود به مدیریت</button><a href="/" style="align-self:center">بازگشت به منوی عمومی</a></div>
+</form>
+<p id="loginStatus" class="status" role="status"></p>
+</section>
+<section id="app">
+<div class="panel">
+<div class="actions" style="justify-content:space-between"><h2 style="margin:0">محصولات منو</h2><button id="logout" class="secondary" type="button">خروج</button></div>
+<p class="muted">تغییرات این بخش مستقیماً در منوی آنلاین ذخیره می‌شوند.</p>
+<div id="status" class="status" role="status"></div>
+</div>
+<div class="panel">
+<h2 id="formTitle">افزودن محصول</h2>
+<form id="productForm">
+<div class="field"><label for="name">نام محصول</label><input id="name" required></div>
+<div class="field"><label for="category">دسته‌بندی</label><input id="category" required></div>
+<div class="field"><label for="price">قیمت عادی (تومان)</label><input id="price" type="number" min="0"></div>
+<div class="field"><label for="family">قیمت خانواده (تومان)</label><input id="family" type="number" min="0"></div>
+<div class="field"><label for="single">قیمت تک‌نفره (تومان)</label><input id="single" type="number" min="0"></div>
+<div class="field"><label for="priceDiscount">قیمت تخفیفی عادی</label><input id="priceDiscount" type="number" min="0"></div>
+<div class="field"><label for="familyDiscount">قیمت تخفیفی خانواده</label><input id="familyDiscount" type="number" min="0"></div>
+<div class="field"><label for="singleDiscount">قیمت تخفیفی تک‌نفره</label><input id="singleDiscount" type="number" min="0"></div>
+<div class="actions"><button type="submit">ذخیره محصول</button><button id="newProduct" class="secondary" type="button">محصول جدید</button></div>
+</form>
+</div>
+<div class="panel"><h2>فهرست محصولات</h2><div id="products"></div></div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(function(){
+const SUPABASE_URL='https://dszkauwbiztsqjjwspwf.supabase.co';
+const SUPABASE_KEY='sb_publishable_Y4A9kl3DUte9CSco23DEEA_QNK6Aomg';
+const ADMIN_ID='60d6dcc4-32c1-427a-80a3-a309353712bc';
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);
+let rows=[],editingId=null;
+function status(message){$('status').textContent=message||''}
+function loginStatus(message){$('loginStatus').textContent=message||''}
+function escapeHtml(value){return String(value==null?'':value).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function value(id){const v=$(id).value.trim();return v===''?null:Number(v)}
+function clearForm(){editingId=null;$('productForm').reset();$('formTitle').textContent='افزودن محصول'}
+async function verifySession(){
+ const result=await sb.auth.getUser();
+ if(result.error||!result.data.user||result.data.user.id!==ADMIN_ID){
+  await sb.auth.signOut();
+  $('login').style.display='block';$('app').style.display='none';
+  return false;
+ }
+ $('login').style.display='none';$('app').style.display='block';
+ await loadProducts();return true;
+}
+$('loginForm').addEventListener('submit',async function(e){
+ e.preventDefault();loginStatus('در حال بررسی اطلاعات ورود...');
+ const result=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});
+ if(result.error){loginStatus('ورود ناموفق بود؛ ایمیل و رمز عبور را بررسی کن.');return}
+ if(!await verifySession()){loginStatus('این حساب اجازه مدیریت منوی رویال را ندارد.');return}
+ loginStatus('');
+});
+async function loadProducts(){
+ status('در حال دریافت محصولات...');
+ const result=await sb.from('products').select('*').order('sort_order',{ascending:true});
+ if(result.error){status('دریافت محصولات ناموفق بود: '+result.error.message);return}
+ rows=result.data||[];renderProducts();status('تعداد محصولات: '+rows.length);
+}
+function renderProducts(){
+ $('products').innerHTML=rows.map(function(p){
+  return '<div class="row"><span>'+escapeHtml(p.name)+'<small>'+escapeHtml(p.category)+'</small></span><span class="row-actions"><button class="secondary" data-edit="'+p.id+'">ویرایش</button><button class="danger" data-delete="'+p.id+'">حذف</button></span></div>';
+ }).join('');
+}
+$('products').addEventListener('click',async function(e){
+ const edit=e.target.getAttribute('data-edit'),del=e.target.getAttribute('data-delete');
+ if(edit){const p=rows.find(x=>x.id===edit);if(!p)return;editingId=p.id;$('name').value=p.name||'';$('category').value=p.category||'';$('price').value=p.price_toman??'';$('family').value=p.family_price_toman??'';$('single').value=p.single_price_toman??'';$('priceDiscount').value=p.price_discount_toman??'';$('familyDiscount').value=p.family_discount_toman??'';$('singleDiscount').value=p.single_discount_toman??'';$('formTitle').textContent='ویرایش محصول';window.scrollTo({top:0,behavior:'smooth'});}
+ if(del){const p=rows.find(x=>x.id===del);if(!p||!confirm('محصول «'+p.name+'» حذف شود؟'))return;status('در حال حذف...');const result=await sb.from('products').delete().eq('id',del);if(result.error){status('حذف انجام نشد: '+result.error.message);return}await loadProducts();}
+});
+$('productForm').addEventListener('submit',async function(e){
+ e.preventDefault();
+ const name=$('name').value.trim(),category=$('category').value.trim();
+ if(!name||!category){status('نام و دسته‌بندی را وارد کن.');return}
+ const row={name:name,category:category,price_toman:value('price'),family_price_toman:value('family'),single_price_toman:value('single'),price_discount_toman:value('priceDiscount'),family_discount_toman:value('familyDiscount'),single_discount_toman:value('singleDiscount')};
+ let result;
+ if(editingId){result=await sb.from('products').update(row).eq('id',editingId).select('*').maybeSingle();}
+ else{row.is_available=true;row.sort_order=rows.reduce((m,p)=>Math.max(m,Number(p.sort_order)||0),-1)+1;result=await sb.from('products').insert(row).select('*').single();}
+ if(result.error){status('ذخیره انجام نشد: '+result.error.message);return}
+ if(!result.data){status('تغییری در دیتابیس ثبت نشد.');return}
+ clearForm();await loadProducts();status('تغییرات با موفقیت ذخیره شد.');
+});
+$('newProduct').addEventListener('click',clearForm);
+$('logout').addEventListener('click',async function(){await sb.auth.signOut();rows=[];$('app').style.display='none';$('login').style.display='block';loginStatus('از حساب خارج شدی.');});
+verifySession();
+})();
+</script>
+</body>
+</html>
